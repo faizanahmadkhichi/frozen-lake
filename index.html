@@ -5,16 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frozen Lake Overlay — Standalone</title>
 <style>
-  :root { color-scheme: dark; --bg: #141517; --surface: #252525; --border: #333; --text: #d4d4d4; --muted: #8e8e8e; --chip: #303134; --accent: #87a9ff; }
-  :root[data-theme="light"] { color-scheme: light; --bg: #f0f2f5; --surface: #f7f7f7; --border: rgba(28,28,28,0.17); --text: #1c1c1c; --muted: #666; --chip: #eaeaea; --accent: #0b6dd3; }
+  :root { color-scheme: dark; --bg: #0d1520; --surface: rgba(37,37,37,.92); --border: rgba(255,255,255,.14); --text: #e8eef4; --muted: #9db2c4; --chip: #303134; --accent: #87a9ff; --glass: rgba(18,28,40,.55); }
+  :root[data-theme="light"] { color-scheme: light; --bg: #dfeaf2; --surface: rgba(247,247,247,.94); --border: rgba(28,28,28,.18); --text: #1c1c1c; --muted: #4c5b68; --chip: #eaeaea; --accent: #0b6dd3; --glass: rgba(255,255,255,.55); }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 20px; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, sans-serif; padding: 72px 16px 24px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
-  .controls button, .controls select { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
-  .controls button:hover { border-color: var(--accent); }
-  .controls .opt { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 7px 12px; }
-  .controls .opt input[type="range"] { width: 72px; accent-color: var(--accent); }
-  .prompt-box-container { position: relative; width: min(685px, 92vw); border-radius: 24px; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: radial-gradient(120% 90% at 50% 0%, #1d3550 0%, var(--bg) 60%); color: var(--text); font-family: Inter, system-ui, -apple-system, sans-serif; padding: 96px 16px 32px; overflow-x: hidden; }
+  :root[data-theme="light"] body { background: radial-gradient(120% 90% at 50% 0%, #f4fafd 0%, var(--bg) 65%); }
+  #bgCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; }
+  #bgVignette { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(60% 55% at 50% 52%, transparent 55%, rgba(4,12,22,.38) 100%); }
+  :root[data-theme="light"] #bgVignette { background: radial-gradient(60% 55% at 50% 52%, transparent 55%, rgba(70,110,140,.22) 100%); }
+  .controls { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; max-width: 94vw; padding: 8px 10px; border-radius: 999px; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 10px 32px rgba(0,0,0,.28); }
+  .controls button, .controls select { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+  .controls button:hover, .controls select:hover { border-color: var(--accent); }
+  .tune-popover { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 5; display: none; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: min(720px, 94vw); padding: 12px; border-radius: 20px; background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 10px 32px rgba(0,0,0,.28); }
+  .tune-popover.open { display: flex; }
+  .tune-popover .opt { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 7px 12px; }
+  .tune-popover .opt input[type="range"] { width: 72px; accent-color: var(--accent); }
+  .prompt-box-container { position: relative; z-index: 2; width: min(685px, 92vw); margin-inline: auto; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 14px; box-shadow: 0 18px 48px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.04) inset; }
   .prompt-textarea { width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--text); font: inherit; font-size: 15px; line-height: 22px; min-height: 44px; }
   .prompt-textarea::placeholder { color: var(--muted); }
   .buttons-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
@@ -26,10 +32,12 @@
   .ice-refract-layer { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
   .ice-lake-canvas, .ice-actor-canvas { position: absolute; left: 0; top: -56px; width: 100%; height: calc(100% + 56px); display: block; pointer-events: none; transition: opacity 0.15s cubic-bezier(0.23,1,0.32,1), filter 0.22s cubic-bezier(0.23,1,0.32,1); }
   .ice-actor-canvas.is-dimmed { filter: blur(1.5px); opacity: 0.75; }
-  .hint { text-align: center; font-size: 12px; color: var(--muted); }
+  .hint { position: relative; z-index: 2; text-align: center; font-size: 12px; color: var(--muted); margin-inline: auto; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
 </style>
 </head>
 <body>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<div id="bgVignette" aria-hidden="true"></div>
 <div class="controls">
   <button id="btnFreeze">Freeze Over</button>
   <button id="btnThaw">Thaw / Melt</button>
@@ -40,7 +48,15 @@
     <option value="ice-hockey">Ice Hockey</option>
     <option value="ice-skating">Ice Skating</option>
   </select>
+  <select id="viewSelect" aria-label="View mode">
+    <option value="both">View: Both</option>
+    <option value="fullscreen">View: Fullscreen</option>
+    <option value="box">View: Box Only</option>
+  </select>
   <button id="btnTheme">Theme: Dark</button>
+  <button id="btnTune" aria-expanded="false">Tune &#9881;</button>
+</div>
+<div class="tune-popover" id="tunePopover">
   <label class="opt"><input type="checkbox" id="optAuto" checked> Auto re-freeze</label>
   <label class="opt"><input type="checkbox" id="optFrost" checked> Frost depth</label>
   <label class="opt"><input type="checkbox" id="optEdge" checked> Edge fade</label>
@@ -80,7 +96,7 @@
     <canvas class="ice-actor-canvas" id="actorCanvas"></canvas>
   </div>
 </div>
-<div class="hint">Click inside the box to melt the ice from that point. Typing thaws it; leave it idle and it re-freezes.</div>
+<div class="hint">Click the box or the open ice to melt from that point. Typing thaws it; leave it idle and it re-freezes.</div>
 
 <script>
 var uU=function(a){var b=a>>>0;return()=>{b=b+1831565813>>>0;var c=Math.imul(b^b>>>15,1|b);c^=c+Math.imul(c^c>>>7,61|c);return((c^c>>>14)>>>0)/4294967296}},vU=function(a,b){a=(a^Math.imul(b|0,2654435761))>>>0;a=Math.imul(a^a>>>16,2246822507)>>>0;a=Math.imul(a^a>>>13,3266489909)>>>0;return(a^a>>>16)>>>0},wU=function(a,b,c){return a<b?b:a>c?c:a},xU=function(a,b,c){return a+(b-a)*c},yU=function(a,b,c){b=(b-a+Math.PI)%(Math.PI*2);b<=0&&(b+=Math.PI*2);return a+(b-Math.PI)*c},zU=function(a,b,c){if(a===
@@ -459,50 +475,50 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
 /*
  * Frozen Lake — clean public wrapper around the compiled ice engine above.
  *
- * The engine script is a minified bundle, so this wrapper is the documented
- * surface: it owns the phase state machine (freezing / frozen / thawing /
- * waiting), the refraction filter, idle auto-freeze, reduced-motion
- * handling, and teardown. Nothing outside this file should reach into
- * engine internals; use window.FrozenLake instead:
+ * Two engine layers share one phase state machine:
+ *   - background: full-viewport frozen lake (borderRadius 0, no headroom,
+ *     no horizon dip), logical size capped so frost/cracks/actors scale
+ *     proportionally on large monitors instead of hugging the edges
+ *   - foreground: the prompt box overlay, with SVG chromatic refraction,
+ *     click-to-melt, typing-to-thaw, hover focus, and 56px headroom so
+ *     actors walk/fly over the top border
+ * Theme, freeze/thaw, and auto re-freeze stay in sync; scenes run
+ * independently (box scene from the selector, background auto-cycles).
  *
- *   FrozenLake.freeze()            start freezing now
- *   FrozenLake.thaw(origin?)       melt from a point {x, y} in box pixels
- *   FrozenLake.playScene(id)       "ice-fishing" | "kite-flying" |
- *                                  "ice-hockey" | "ice-skating"
- *   FrozenLake.setAutoCycle()      back to the automatic scene rotation
- *   FrozenLake.setTheme("dark"|"light")
- *   FrozenLake.setOptions({...})   see CONFIG.options below
- *   FrozenLake.warmup()            Promise; pre-generate ice textures
- *                                  off the main thread's critical path
- *   FrozenLake.dispose()           cancel rAF/observers/listeners and
- *                                  release engine resources
+ * Public surface (window.FrozenLake):
+ *   freeze() / thaw(origin?) / playScene(id) / setAutoCycle()
+ *   setTheme("dark"|"light") / setViewMode("both"|"fullscreen"|"box")
+ *   setOptions({...}) / warmup() -> Promise / dispose()
+ *   phase, options (getters)
  */
 (() => {
   "use strict";
 
   const CONFIG = {
-    // Phase timings, milliseconds.
-    idleDelayMs: 6000, // idle time before auto-freeze / re-freeze
+    idleDelayMs: 6000,
     freezeMs: 5500,
     thawMs: 800,
-    cooldownMs: 6000, // after a thaw, wait at least this long to re-freeze
+    cooldownMs: 6000,
     maxFrameMs: 50, // dt clamp: tab switches must not snap the animation
-    // Engine options, all live-tunable via FrozenLake.setOptions().
+    bgMaxLogical: 1400, // cap bg logical size; canvas CSS-stretches to viewport
+    bgMaxDpr: 1.5,
     options: {
-      frostDepth: true, // TB: deeper frost texture
-      edgeFade: true, // Lba: fade ice at the container edge
-      headroom: 56, // HG: px of sky above the box for actors
-      horizonDip: true, // F$: horizon curves down at the sides
-      pixelGrid: 1, // bJ scale: procedural pixel-grid size multiplier
-      refraction: 2.8, // displacement strength of the ice lens
-      chromatic: 0.12, // chromatic aberration split
+      frostDepth: true, // TB
+      edgeFade: true, // Lba
+      headroom: 56, // HG (box layer)
+      horizonDip: true, // F$ (box layer)
+      pixelGrid: 1, // bJ scale multiplier
+      refraction: 2.8,
+      chromatic: 0.12,
       autoRefreeze: true,
+      viewMode: "both",
     },
   };
 
   const $ = (id) => document.getElementById(id);
   const box = $("promptBox");
   const input = $("promptInput");
+  const bgCanvas = $("bgCanvas");
   const refractLayer = $("refractLayer");
   const lakeCanvas = $("lakeCanvas");
   const actorCanvas = $("actorCanvas");
@@ -511,14 +527,18 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
   const dispR = $("dispR"), dispG = $("dispG"), dispB = $("dispB");
   const tintMatrix = $("tintMatrix");
   const sceneSelect = $("sceneSelect");
+  const viewSelect = $("viewSelect");
   const btnTheme = $("btnTheme");
+  const btnTune = $("btnTune");
+  const tunePopover = $("tunePopover");
 
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reducedMotion = motionQuery.matches;
   let theme = "dark";
-  let phase = "waiting"; // waiting -> freezing -> frozen -> thawing -> waiting
+  let phase = "waiting";
   let freeze = 0, thaw = 0, focus = 0, hovered = false;
-  let thawOrigin;
+  let thawOrigin; // box-layer melt origin, box pixels
+  let bgThawOrigin; // bg-layer melt origin, bg logical pixels
   let lastTs = null;
   let mapUrl = null;
   let rafId = null;
@@ -527,9 +547,9 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
   let disposed = false;
   const options = { ...CONFIG.options };
 
-  // Safe zone for actors/props, measured from the real UI inside the box
-  // (textarea + pill buttons) instead of a hardcoded corner box.
-  function safeZone(width, height) {
+  // --- safe zones -------------------------------------------------------
+  // Box layer: measured from the real UI inside the box.
+  function boxSafeZone(width, height) {
     const boxRect = box.getBoundingClientRect();
     let left = width, right = 0, bottom = 0;
     for (const el of box.querySelectorAll("textarea, .pill")) {
@@ -541,49 +561,97 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     }
     if (right <= 0) return { left: 0, top: 0, right: Math.min(width - 24, 300), bottom: Math.min(40, height * 0.42) };
     return {
-      left: Math.max(0, Math.floor(left)),
-      top: 0,
+      left: Math.max(0, Math.floor(left)), top: 0,
       right: Math.min(width, Math.ceil(right)),
       bottom: Math.min(height, Math.ceil(bottom)),
     };
   }
 
-  const controller = new OJe(lakeCanvas, {
-    events: QIe,
-    theme,
+  // Background layer: the prompt box (plus padding) in bg logical pixels,
+  // so fullscreen actors stay on the open ice around it.
+  let bgScale = 1; // viewport px per logical px
+  function bgSafeZone(width, height) {
+    const r = box.getBoundingClientRect();
+    const pad = 28;
+    return {
+      left: Math.max(0, Math.floor((r.left - pad) / bgScale)),
+      top: Math.max(0, Math.floor((r.top - pad) / bgScale)),
+      right: Math.min(width, Math.ceil((r.right + pad) / bgScale)),
+      bottom: Math.min(height, Math.ceil((r.bottom + pad) / bgScale)),
+    };
+  }
+
+  // --- layers -----------------------------------------------------------
+  function makeController(canvas, extra) {
+    return new OJe(canvas, {
+      events: QIe,
+      theme,
+      hn: reducedMotion,
+      fHe: (Math.random() * 4294967296) >>> 0,
+      TB: options.frostDepth,
+      Lba: options.edgeFade,
+      Unb: RIe,
+      bJScale: options.pixelGrid,
+      ...extra,
+    });
+  }
+
+  const boxLayer = makeController(lakeCanvas, {
     borderRadius: 24,
     HG: options.headroom,
     F$: options.horizonDip,
-    hn: reducedMotion,
-    fHe: (Math.random() * 4294967296) >>> 0,
-    TB: options.frostDepth,
-    Lba: options.edgeFade,
-    Unb: RIe,
     aea: actorCanvas,
-    safeZone,
-    bJScale: options.pixelGrid,
+    safeZone: boxSafeZone,
   });
 
+  const bgLayer = makeController(bgCanvas, {
+    borderRadius: 0,
+    HG: 0,
+    F$: false,
+    safeZone: bgSafeZone,
+  });
+
+  const layers = () => {
+    if (options.viewMode === "fullscreen") return [bgLayer];
+    if (options.viewMode === "box") return [boxLayer];
+    return [bgLayer, boxLayer];
+  };
+
   function refreshMap() {
-    mapUrl = controller.Geb();
+    mapUrl = boxLayer.Geb();
     if (mapUrl) feMap.setAttribute("href", mapUrl);
   }
 
-  // Chunked idle-time texture generation; safe to call repeatedly.
   function warmup() {
-    return controller.kW && controller.kW.Hba ? controller.kW.Hba() : Promise.resolve();
+    return Promise.all(layers().map((c) => (c.kW && c.kW.Hba ? c.kW.Hba() : Promise.resolve())));
   }
 
-  function syncSize() {
+  function syncBoxSize() {
     const r = box.getBoundingClientRect();
     const w = Math.round(r.width), h = Math.round(r.height);
     if (w <= 0 || h <= 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rad = parseFloat(getComputedStyle(box).borderTopLeftRadius) || 24;
-    controller.resize(w, h, dpr, rad);
+    boxLayer.resize(w, h, dpr, rad);
     filterEl.setAttribute("width", w); filterEl.setAttribute("height", h);
     feMap.setAttribute("width", w); feMap.setAttribute("height", h);
     refreshMap();
+  }
+
+  function syncBgSize() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    if (vw <= 0 || vh <= 0) return;
+    // Cap the logical size and let CSS stretch the canvas: frost reach,
+    // crack length, and actor size then scale with the viewport.
+    bgScale = Math.max(1, Math.max(vw, vh) / CONFIG.bgMaxLogical);
+    const w = Math.round(vw / bgScale), h = Math.round(vh / bgScale);
+    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.bgMaxDpr);
+    bgLayer.resize(w, h, dpr, 0);
+  }
+
+  function syncSizes() {
+    syncBgSize();
+    syncBoxSize();
     warmup();
   }
 
@@ -594,7 +662,7 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
       lkg: options.refraction,
       kkg: options.chromatic,
     });
-    if (!fx.active) {
+    if (!fx.active || options.viewMode === "fullscreen") {
       refractLayer.style.backdropFilter = "none";
       refractLayer.style.webkitBackdropFilter = "none";
       return;
@@ -614,8 +682,8 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     }
   }
 
-  function playScene(id) {
-    if (id === "auto") return setAutoCycle();
+  // --- scenes (independent per layer) -----------------------------------
+  function playSceneOn(controller, id) {
     const def = QIe.find((d) => d.id === id);
     if (!def) return false;
     controller.aa.active = {
@@ -625,10 +693,16 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     return true;
   }
 
-  function setAutoCycle() {
-    controller.aa.reset();
+  function playScene(id) {
+    if (id === "auto") return setAutoCycle(), true;
+    return playSceneOn(boxLayer, id);
   }
 
+  function setAutoCycle() {
+    boxLayer.aa.reset();
+  }
+
+  // --- phase machine (shared, synced across layers) ---------------------
   function clearIdle() {
     if (idleTimer !== null) { clearTimeout(idleTimer); idleTimer = null; }
   }
@@ -645,14 +719,17 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
 
   function startFreeze() {
     clearIdle();
-    phase = "freezing"; freeze = 0; thaw = 0; thawOrigin = undefined;
-    controller.aa.reset(); controller.Q8b();
-    if (sceneSelect.value !== "auto") playScene(sceneSelect.value);
+    phase = "freezing"; freeze = 0; thaw = 0;
+    thawOrigin = undefined; bgThawOrigin = undefined;
+    for (const c of [bgLayer, boxLayer]) { c.aa.reset(); c.Q8b(); }
+    if (sceneSelect.value !== "auto") playSceneOn(boxLayer, sceneSelect.value);
   }
 
-  function startThaw(origin) {
+  function startThaw(origin, bgOrigin) {
     if (phase === "waiting" || phase === "thawing") return;
-    phase = "thawing"; thaw = 0; thawOrigin = origin;
+    phase = "thawing"; thaw = 0;
+    thawOrigin = origin;
+    bgThawOrigin = bgOrigin;
   }
 
   function tick(ts) {
@@ -665,9 +742,10 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     } else if (phase === "thawing") {
       thaw += dtMs / CONFIG.thawMs;
       if (thaw >= 1) {
-        phase = "waiting"; freeze = 0; thaw = 0; thawOrigin = undefined;
+        phase = "waiting"; freeze = 0; thaw = 0;
+        thawOrigin = undefined; bgThawOrigin = undefined;
         lastThawAt = performance.now();
-        controller.aa.reset(); controller.Q8b();
+        for (const c of [bgLayer, boxLayer]) { c.aa.reset(); c.Q8b(); }
         scheduleAutoFreeze();
       }
     }
@@ -677,32 +755,51 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
       focus = targetFocus > focus ? Math.min(1, focus + step) : Math.max(0, focus - step);
     }
     actorCanvas.classList.toggle("is-dimmed", phase === "frozen" && hovered);
-    LJe(controller, freeze, thaw, thawOrigin);
-    controller.step(dtMs / 1000);
-    controller.render();
+    if (options.viewMode !== "box") {
+      LJe(bgLayer, freeze, thaw, bgThawOrigin);
+      bgLayer.step(dtMs / 1000);
+      bgLayer.render();
+    }
+    if (options.viewMode !== "fullscreen") {
+      LJe(boxLayer, freeze, thaw, thawOrigin);
+      boxLayer.step(dtMs / 1000);
+      boxLayer.render();
+    }
     updateFilter();
     rafId = requestAnimationFrame(tick);
   }
 
+  // --- settings ---------------------------------------------------------
   function setTheme(next) {
     theme = next === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
     btnTheme.textContent = "Theme: " + (theme === "dark" ? "Dark" : "Light");
-    controller.setTheme(theme);
-    refreshMap(); // theme invalidates the ice cache; regenerate the lens map
+    bgLayer.setTheme(theme);
+    boxLayer.setTheme(theme);
+    refreshMap();
     warmup();
+  }
+
+  function setViewMode(mode) {
+    options.viewMode = ["both", "fullscreen", "box"].includes(mode) ? mode : "both";
+    viewSelect.value = options.viewMode;
+    bgCanvas.style.display = options.viewMode === "box" ? "none" : "";
+    lakeCanvas.style.display = actorCanvas.style.display =
+      options.viewMode === "fullscreen" ? "none" : "";
+    syncSizes();
   }
 
   function setOptions(next) {
     Object.assign(options, next);
-    controller.setOptions({
-      TB: options.frostDepth,
-      Lba: options.edgeFade,
-      HG: options.headroom,
-      F$: options.horizonDip,
-      hn: reducedMotion,
-      bJScale: options.pixelGrid,
-    });
+    for (const c of [bgLayer, boxLayer]) {
+      c.setOptions({
+        TB: options.frostDepth,
+        Lba: options.edgeFade,
+        hn: reducedMotion,
+        bJScale: options.pixelGrid,
+      });
+    }
+    boxLayer.setOptions({ HG: options.headroom, F$: options.horizonDip });
     refreshMap();
     warmup();
     if (options.autoRefreeze && phase === "waiting") scheduleAutoFreeze();
@@ -711,38 +808,69 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
 
   function onMotionChange(event) {
     reducedMotion = event.matches;
-    controller.setOptions({ hn: reducedMotion });
+    for (const c of [bgLayer, boxLayer]) c.setOptions({ hn: reducedMotion });
   }
 
   function onTyping() {
-    // Typing thaws the lake and holds off re-freezing while text remains.
     if (input.value && (phase === "frozen" || phase === "freezing")) {
       const r = box.getBoundingClientRect();
-      startThaw({ x: r.width * 0.5, y: r.height * 0.4 });
+      startThaw(
+        { x: r.width * 0.5, y: r.height * 0.4 },
+        { x: (r.left + r.width * 0.5) / bgScale, y: (r.top + r.height * 0.4) / bgScale }
+      );
     }
     if (input.value) clearIdle();
     else if (phase === "waiting") scheduleAutoFreeze();
   }
 
-  const resizeObserver = new ResizeObserver(syncSize);
+  // --- wiring -----------------------------------------------------------
+  const resizeObserver = new ResizeObserver(syncSizes);
   resizeObserver.observe(box);
-  syncSize();
+  syncSizes();
 
   const listeners = [];
   const on = (el, type, fn) => { el.addEventListener(type, fn); listeners.push([el, type, fn]); };
+  on(window, "resize", syncSizes);
   on($("btnFreeze"), "click", startFreeze);
-  on($("btnThaw"), "click", () =>
-    startThaw({ x: box.clientWidth * 0.5, y: box.clientHeight * 0.5 }));
+  on($("btnThaw"), "click", () => {
+    const r = box.getBoundingClientRect();
+    startThaw(
+      { x: box.clientWidth * 0.5, y: box.clientHeight * 0.5 },
+      { x: (r.left + r.width * 0.5) / bgScale, y: (r.top + r.height * 0.5) / bgScale }
+    );
+  });
   on(sceneSelect, "change", () => {
     if (phase === "waiting") startFreeze();
     playScene(sceneSelect.value);
   });
+  on(viewSelect, "change", () => setViewMode(viewSelect.value));
   on(btnTheme, "click", () => setTheme(theme === "dark" ? "light" : "dark"));
+  on(btnTune, "click", () => {
+    const open = tunePopover.classList.toggle("open");
+    btnTune.setAttribute("aria-expanded", String(open));
+  });
+  on(document, "pointerdown", (e) => {
+    if (!tunePopover.contains(e.target) && e.target !== btnTune) {
+      tunePopover.classList.remove("open");
+      btnTune.setAttribute("aria-expanded", "false");
+    }
+  });
   on(box, "pointerenter", () => { hovered = true; });
   on(box, "pointerleave", () => { hovered = false; });
   on(box, "pointerdown", (e) => {
     const r = box.getBoundingClientRect();
-    startThaw({ x: e.clientX - r.left, y: e.clientY - r.top });
+    startThaw(
+      { x: e.clientX - r.left, y: e.clientY - r.top },
+      { x: e.clientX / bgScale, y: e.clientY / bgScale }
+    );
+  });
+  // Clicking the open background ice melts both layers from that point.
+  on(bgCanvas, "pointerdown", (e) => {
+    const r = box.getBoundingClientRect();
+    startThaw(
+      { x: e.clientX - r.left, y: e.clientY - r.top },
+      { x: e.clientX / bgScale, y: e.clientY / bgScale }
+    );
   });
   on(input, "input", onTyping);
   if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
@@ -768,17 +896,19 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     resizeObserver.disconnect();
     for (const [el, type, fn] of listeners) el.removeEventListener(type, fn);
     if (motionQuery.removeEventListener) motionQuery.removeEventListener("change", onMotionChange);
-    controller.dispose();
+    bgLayer.dispose();
+    boxLayer.dispose();
     refractLayer.style.backdropFilter = "none";
     refractLayer.style.webkitBackdropFilter = "none";
   }
 
   window.FrozenLake = {
     freeze: startFreeze,
-    thaw: startThaw,
+    thaw: (origin) => startThaw(origin, origin),
     playScene,
     setAutoCycle,
     setTheme,
+    setViewMode,
     setOptions,
     warmup,
     dispose,
