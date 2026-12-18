@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Frozen Lake Overlay — Standalone</title>
+<script>document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";</script>
 <style>
   :root { color-scheme: dark; --bg: #0d1520; --surface: rgba(37,37,37,.92); --border: rgba(255,255,255,.14); --text: #e8eef4; --muted: #9db2c4; --chip: #303134; --accent: #87a9ff; --glass: rgba(18,28,40,.55); }
   :root[data-theme="light"] { color-scheme: light; --bg: #dfeaf2; --surface: rgba(247,247,247,.94); --border: rgba(28,28,28,.18); --text: #1c1c1c; --muted: #4c5b68; --chip: #eaeaea; --accent: #0b6dd3; --glass: rgba(255,255,255,.55); }
@@ -586,7 +587,7 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
 
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reducedMotion = motionQuery.matches;
-  let theme = "dark";
+  let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   let phase = "waiting";
   let freeze = 0, thaw = 0, focus = 0, hovered = false;
   let thawOrigin; // box-layer melt origin, box pixels
@@ -997,6 +998,15 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     get options() { return { ...options }; },
   };
 
+  setTheme(theme);
+  const schemeQuery = window.matchMedia("(prefers-color-scheme: light)");
+  let themeTouched = false;
+  btnTheme.addEventListener("click", () => { themeTouched = true; });
+  if (schemeQuery.addEventListener) {
+    schemeQuery.addEventListener("change", (e) => {
+      if (!themeTouched) setTheme(e.matches ? "light" : "dark");
+    });
+  }
   startFreeze();
   rafId = requestAnimationFrame(tick);
 })();
