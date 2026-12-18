@@ -1,6 +1,6 @@
 # Frozen Lake Overlay
 
-A standalone frozen-lake overlay for a prompt box: ice forms over the surface, scenes play on it (ice fishing, kite flying, ice hockey, ice skating), and clicking inside the box melts the ice from that point. Typing thaws it; leaving it idle re-freezes it.
+A standalone frozen-lake showcase: a full-screen frozen lake fills the viewport behind a prompt box that freezes over itself. Scenes play on both layers (ice fishing, kite flying, ice hockey, ice skating), clicking the box or the open ice melts from that point, typing thaws it, and leaving it idle re-freezes it. Fullscreen actors avoid the prompt box; the box keeps its chromatic refraction and headroom so actors cross its top border.
 
 **Live demo:** https://faizanahmadkhichi.github.io/frozen-lake/
 
@@ -13,7 +13,9 @@ Open `index.html` in a browser. Everything is in that one file — no build step
 - **Freeze Over** — form the ice
 - **Thaw / Melt** — melt it away
 - **Scene** — Auto Cycle, Ice Fishing, Kite Flying, Ice Hockey, or Ice Skating
+- **View** — Both layers, Fullscreen only, or Box Only
 - **Theme** — Dark or Light
+- **Tune ⚙** — opens the tuning popover below
 - **Auto re-freeze** — after a thaw, freeze again once idle (6s idle, 6s post-thaw cooldown)
 - **Frost depth / Edge fade / Horizon dip** — engine look toggles
 - **Headroom / Refraction / Chromatic / Pixel grid** — live sliders
@@ -31,6 +33,7 @@ FrozenLake.thaw({ x, y });        // melt from a point in box pixels
 FrozenLake.playScene("ice-hockey");
 FrozenLake.setAutoCycle();        // automatic scene rotation
 FrozenLake.setTheme("light");
+FrozenLake.setViewMode("both");   // "both" | "fullscreen" | "box"
 FrozenLake.setOptions({           // all optional, applied live
   frostDepth: true,
   edgeFade: true,
