@@ -33,28 +33,50 @@
   .ice-lake-canvas, .ice-actor-canvas { position: absolute; left: 0; top: -56px; width: 100%; height: calc(100% + 56px); display: block; pointer-events: none; transition: opacity 0.15s cubic-bezier(0.23,1,0.32,1), filter 0.22s cubic-bezier(0.23,1,0.32,1); }
   .ice-actor-canvas.is-dimmed { filter: blur(1.5px); opacity: 0.75; }
   .hint { position: relative; z-index: 2; text-align: center; font-size: 12px; color: var(--muted); margin-inline: auto; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+
+  :root { --icon: rgba(210,232,255,.88); }
+  :root[data-theme="light"] { --icon: #2a4158; }
+  .icon { flex: none; color: var(--icon); vertical-align: -3px; }
+  .controls button, .pill { display: inline-flex; align-items: center; gap: 7px; }
+  .run-pill .icon { color: #fff; }
+  .select-wrap { position: relative; display: inline-flex; align-items: center; }
+  .select-wrap > .icon:first-child { position: absolute; left: 11px; pointer-events: none; }
+  .select-wrap > .icon:last-child { position: absolute; right: 10px; pointer-events: none; }
+  .controls select { appearance: none; -webkit-appearance: none; padding: 7px 30px 7px 34px; }
+  .toolbar-wrap { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10; }
+  .controls { position: static; transform: none; border-radius: 16px; }
+  .tune-popover { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); }
+  #bgCanvas { width: 100%; height: 100%; }
+  html, body { overflow-x: hidden; }
+  :root[data-theme="light"] body { background: radial-gradient(120% 90% at 50% 0%, #cfe6f4 0%, #b9d4e8 55%, var(--bg) 100%); }
+  :root[data-theme="light"] #bgCanvas { filter: contrast(1.14) saturate(1.18) brightness(.96); }
+  .tune-popover input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+  .tune-popover input[type="range"] { accent-color: var(--accent); -webkit-appearance: none; appearance: none; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 35%, transparent); outline: none; }
+  .tune-popover input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--icon); cursor: pointer; }
+  .tune-popover input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--icon); cursor: pointer; }
 </style>
 </head>
 <body>
 <canvas id="bgCanvas" aria-hidden="true"></canvas>
 <div id="bgVignette" aria-hidden="true"></div>
+<div class="toolbar-wrap">
 <div class="controls">
-  <button id="btnFreeze">Freeze Over</button>
-  <button id="btnThaw">Thaw / Melt</button>
-  <select id="sceneSelect" aria-label="Scene">
+  <button id="btnFreeze"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18"/><path d="m8 4 4 2 4-2M8 20l4-2 4 2"/></svg>Freeze Over</button>
+  <button id="btnThaw"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>Thaw / Melt</button>
+  <span class="select-wrap"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg><select id="sceneSelect" aria-label="Scene">
     <option value="auto">Scene: Auto Cycle</option>
     <option value="ice-fishing">Ice Fishing</option>
     <option value="kite-flying">Kite Flying</option>
     <option value="ice-hockey">Ice Hockey</option>
     <option value="ice-skating">Ice Skating</option>
-  </select>
-  <select id="viewSelect" aria-label="View mode">
+  </select><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  <span class="select-wrap"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><select id="viewSelect" aria-label="View mode">
     <option value="both">View: Both</option>
     <option value="fullscreen">View: Fullscreen</option>
     <option value="box">View: Box Only</option>
-  </select>
-  <button id="btnTheme">Theme: Dark</button>
-  <button id="btnTune" aria-expanded="false">Tune &#9881;</button>
+  </select><svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+  <button id="btnTheme"><span id="themeIcon"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span id="themeLabel">Theme: Dark</span></button>
+  <button id="btnTune" aria-expanded="false"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3"/><path d="M14 2v4M8 10v4M16 18v4"/></svg>Tune</button>
 </div>
 <div class="tune-popover" id="tunePopover">
   <label class="opt"><input type="checkbox" id="optAuto" checked> Auto re-freeze</label>
@@ -66,12 +88,13 @@
   <label class="opt">Chromatic <input type="range" id="optChromatic" min="0" max="0.6" step="0.02" value="0.12"></label>
   <label class="opt">Pixel grid <input type="range" id="optGrid" min="0.5" max="2.5" step="0.1" value="1"></label>
 </div>
+</div>
 
 <div class="prompt-box-container" id="promptBox">
   <textarea class="prompt-textarea" rows="2" placeholder="Type here — the lake freezes while you idle" id="promptInput"></textarea>
   <div class="buttons-row">
-    <div class="pill-group"><span class="pill">+</span><span class="pill">Attach</span></div>
-    <div class="pill-group"><span class="pill">Voice</span><span class="pill run-pill">Send</span></div>
+    <div class="pill-group"><span class="pill"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="pill"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Attach</span></div>
+    <div class="pill-group"><span class="pill"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>Voice</span><span class="pill run-pill"><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Send</span></div>
   </div>
 
   <div class="frozen-lake-overlay" id="overlay">
@@ -500,7 +523,7 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     thawMs: 800,
     cooldownMs: 6000,
     maxFrameMs: 50, // dt clamp: tab switches must not snap the animation
-    bgMaxLogical: 1400, // cap bg logical size; canvas CSS-stretches to viewport
+    bgMaxLogical: 1200, // cap bg logical size; canvas CSS-stretches to viewport
     bgMaxDpr: 1.5,
     options: {
       frostDepth: true, // TB
@@ -529,6 +552,10 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
   const sceneSelect = $("sceneSelect");
   const viewSelect = $("viewSelect");
   const btnTheme = $("btnTheme");
+  const themeIcon = $("themeIcon");
+  const themeLabel = $("themeLabel");
+  const SUN_ICON = "<svg class=\"icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></svg>";
+  const MOON_ICON = "<svg class=\"icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/></svg>";
   const btnTune = $("btnTune");
   const tunePopover = $("tunePopover");
 
@@ -611,6 +638,7 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     HG: 0,
     F$: false,
     safeZone: bgSafeZone,
+    bJScale: options.pixelGrid * 1.3,
   });
 
   const layers = () => {
@@ -695,6 +723,17 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     return true;
   }
 
+  // Background runs a wide-pond scene complementary to the box scene, so
+  // View: Both never shows identical twins.
+  const BG_SCENES = ["ice-skating", "ice-hockey", "kite-flying"];
+  let bgSceneIndex = 0;
+  function playComplementaryBgScene() {
+    const boxScene = sceneSelect.value;
+    let id = BG_SCENES[bgSceneIndex++ % BG_SCENES.length];
+    if (id === boxScene) id = BG_SCENES[bgSceneIndex++ % BG_SCENES.length];
+    playSceneOn(bgLayer, id);
+  }
+
   function playScene(id) {
     if (id === "auto") return setAutoCycle(), true;
     return playSceneOn(boxLayer, id);
@@ -725,6 +764,7 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     thawOrigin = undefined; bgThawOrigin = undefined;
     for (const c of [bgLayer, boxLayer]) { c.aa.reset(); c.Q8b(); }
     if (sceneSelect.value !== "auto") playSceneOn(boxLayer, sceneSelect.value);
+    playComplementaryBgScene();
   }
 
   function startThaw(origin, bgOrigin) {
@@ -775,7 +815,8 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
   function setTheme(next) {
     theme = next === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
-    btnTheme.textContent = "Theme: " + (theme === "dark" ? "Dark" : "Light");
+    themeLabel.textContent = "Theme: " + (theme === "dark" ? "Dark" : "Light");
+    themeIcon.innerHTML = theme === "dark" ? MOON_ICON : SUN_ICON;
     bgLayer.setTheme(theme);
     boxLayer.setTheme(theme);
     refreshMap();
@@ -798,7 +839,7 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
         TB: options.frostDepth,
         Lba: options.edgeFade,
         hn: reducedMotion,
-        bJScale: options.pixelGrid,
+        bJScale: options.pixelGrid * (c === bgLayer ? 1.3 : 1),
       });
     }
     boxLayer.setOptions({ HG: options.headroom, F$: options.horizonDip });
