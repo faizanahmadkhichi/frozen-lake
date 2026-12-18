@@ -6,7 +6,7 @@ A standalone frozen-lake showcase: a full-screen frozen lake fills the viewport 
 
 ## Run it
 
-Open `index.html` in a browser. Everything is in that one file — no build step, no dependencies, no network calls.
+Open `index.html` in a browser. Everything is in that one file — no build step; dropdowns use Tom Select from CDN.
 
 ## Controls
 
