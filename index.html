@@ -12,6 +12,8 @@
   .controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
   .controls button, .controls select { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
   .controls button:hover { border-color: var(--accent); }
+  .controls .opt { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 7px 12px; }
+  .controls .opt input[type="range"] { width: 72px; accent-color: var(--accent); }
   .prompt-box-container { position: relative; width: min(685px, 92vw); border-radius: 24px; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.22); }
   .prompt-textarea { width: 100%; border: 0; outline: 0; resize: none; background: transparent; color: var(--text); font: inherit; font-size: 15px; line-height: 22px; min-height: 44px; }
   .prompt-textarea::placeholder { color: var(--muted); }
@@ -39,20 +41,28 @@
     <option value="ice-skating">Ice Skating</option>
   </select>
   <button id="btnTheme">Theme: Dark</button>
+  <label class="opt"><input type="checkbox" id="optAuto" checked> Auto re-freeze</label>
+  <label class="opt"><input type="checkbox" id="optFrost" checked> Frost depth</label>
+  <label class="opt"><input type="checkbox" id="optEdge" checked> Edge fade</label>
+  <label class="opt"><input type="checkbox" id="optHorizon" checked> Horizon dip</label>
+  <label class="opt">Headroom <input type="range" id="optHeadroom" min="0" max="96" value="56"></label>
+  <label class="opt">Refraction <input type="range" id="optRefract" min="0" max="6" step="0.1" value="2.8"></label>
+  <label class="opt">Chromatic <input type="range" id="optChromatic" min="0" max="0.6" step="0.02" value="0.12"></label>
+  <label class="opt">Pixel grid <input type="range" id="optGrid" min="0.5" max="2.5" step="0.1" value="1"></label>
 </div>
 
 <div class="prompt-box-container" id="promptBox">
-  <textarea class="prompt-textarea" rows="2" placeholder="Start typing a prompt to see what our models can do"></textarea>
+  <textarea class="prompt-textarea" rows="2" placeholder="Type here — the lake freezes while you idle" id="promptInput"></textarea>
   <div class="buttons-row">
-    <div class="pill-group"><span class="pill">+</span><span class="pill">Tools</span></div>
-    <div class="pill-group"><span class="pill">Mic</span><span class="pill run-pill">Run Ctrl &#x21B5;</span></div>
+    <div class="pill-group"><span class="pill">+</span><span class="pill">Attach</span></div>
+    <div class="pill-group"><span class="pill">Voice</span><span class="pill run-pill">Send</span></div>
   </div>
 
   <div class="frozen-lake-overlay" id="overlay">
     <svg class="ice-svg-defs" aria-hidden="true" focusable="false">
       <defs>
-        <filter id="ms-frozen-lake-refract" x="0" y="0" width="685" height="124" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-          <feImage id="feMap" x="0" y="0" width="685" height="124" preserveAspectRatio="none" result="map" href=""></feImage>
+        <filter id="frozen-lake-refract" x="0" y="0" width="100%" height="100%" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+          <feImage id="feMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" href=""></feImage>
           <feDisplacementMap id="dispR" in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" result="dispR" scale="0"></feDisplacementMap>
           <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="chanR"></feColorMatrix>
           <feDisplacementMap id="dispG" in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G" result="dispG" scale="0"></feDisplacementMap>
@@ -70,7 +80,7 @@
     <canvas class="ice-actor-canvas" id="actorCanvas"></canvas>
   </div>
 </div>
-<div class="hint">Click inside the prompt box to melt the ice from that point, or use the controls above.</div>
+<div class="hint">Click inside the box to melt the ice from that point. Typing thaws it; leave it idle and it re-freezes.</div>
 
 <script>
 var uU=function(a){var b=a>>>0;return()=>{b=b+1831565813>>>0;var c=Math.imul(b^b>>>15,1|b);c^=c+Math.imul(c^c>>>7,61|c);return((c^c>>>14)>>>0)/4294967296}},vU=function(a,b){a=(a^Math.imul(b|0,2654435761))>>>0;a=Math.imul(a^a>>>16,2246822507)>>>0;a=Math.imul(a^a>>>13,3266489909)>>>0;return(a^a>>>16)>>>0},wU=function(a,b,c){return a<b?b:a>c?c:a},xU=function(a,b,c){return a+(b-a)*c},yU=function(a,b,c){b=(b-a+Math.PI)%(Math.PI*2);b<=0&&(b+=Math.PI*2);return a+(b-Math.PI)*c},zU=function(a,b,c){if(a===
@@ -226,10 +236,8 @@ b.x+n.d*b.y+n.f)/e)*e;var A=Math.max(2.5,b.radius*Math.abs(q)/e*(.3+.7*AU(g)));q
 .78*AU(Ia),s:Math.sin(Ia*Math.PI)*(1-Ia*.45)*wU(Na,0,1)})};if(b.Vba&&b.Vba.length>0)for(var X of b.Vba){var aa=void 0;W(X.progress,(aa=X.strength)!=null?aa:1)}else d||b.R5a===void 0||W(b.R5a*.38%1,.7);d=(b=b.Wdb&&b.Wdb.opacity>.05?b.Wdb:null)?Math.cos(b.angle)*K*.38:0;X=b?Math.sin(b.angle)*M*.38+.5:0;aa=b?Math.cos(b.angle+Math.PI*.5):1;W=b?Math.sin(b.angle+Math.PI*.5):0;var ba=Math.max(1.6,K*.34),ha=Math.max(.7,K*.13),ma=new Map,ra=(Ia,Na,Ua)=>{BHe(ma,Ia,Na,Ua)},ta=Math.ceil(A*2.05)+2,sa=Math.ceil(q*
 2.05)+2,ya=Math.PI*.25;for(let Ia=-sa;Ia<=sa;Ia++){let Na=Ia+.5;for(let Ua=-ta;Ua<=ta;Ua++){var Ca=Ua+.5,wa=Math.hypot(Ca/A,Na/q),xa=Math.atan2(Na/q,Ca/A);if(wa<=1){wa=Math.hypot(Ca/K,(Na-1)/M);if(wa<=1&&kV(Ua,Ia)<g){xa=wa<.5?c.tJd:wa<.82?c.vJd:c.wJd;var Ja=Ca/K+.42-1/K*Q;Math.abs((Na-1)/M+.34)<.5/M+.05&&Ja>-.18&&Ja<.16&&(xa=c.uJd);b&&(Ca-=d,Ja=Na-.5-X,((Ca*aa+Ja*W)/ba)**2+((-Ca*W+Ja*aa)/ha)**2<=1&&kV(Ua,Ia)<b.opacity*1.15&&(xa=c.M6c));for(let Bc of U)Math.abs(wa-Bc.r)<.62/K&&kV(Ua+1,Ia)<Bc.s*1.25&&
 (xa=c.Hwc)}else xa=Ca<-A*.38||Ca>A*.62?c.mJd:c.lJd;f>0&&kV(Ua,Ia+2)<f&&(xa=c.uAd);ra(xa,Ua,Ia);continue}if(wa<=1+R){ra(c.did,Ua,Ia);continue}if(r<=.02)continue;let Ab=.5+.5*Math.cos(xa-H);Ca=r*(.1+.26*Ab+.1*w[Math.floor((xa+Math.PI)/(Math.PI*2)*16)%16]);Ja=1+R;let lc=Ja+Ca;wa<=lc?(xa=Math.cos(xa-ya),ra((wa-Ja)/Math.max(.001,Ca)>.45||xa>.55?c.JAd:c.VAc,Ua,Ia)):wa<=lc+1.05/A&&Math.cos(xa-ya)>.35?ra(c.KAd,Ua,Ia):wa<=lc+.5&&fV(Ua,Ia,C)<.035*r*(.4+Ab)&&ra(c.VAc,Ua,Ia)}}a.save();a.globalAlpha*=h;a.imageSmoothingEnabled=
-!1;a.setTransform(1,0,0,1,0,0);CHe(a,ma,u,n,e);a.restore()}},GHe=function(a,b,c){return{x:a.Wtf,y:a.Xtf*b,radius:a.radius,gte:b,y3e:a.progress,wef:a.progress,Fvc:a.Fvc,seed:a.xef,R5a:c,Wdb:a.Wdb,Vba:a.Vba.map(d=>({progress:wU((d.Y8e-.12)/.84,0,1),strength:d.opacity}))}},IHe=function(a={}){return new HHe(a)},JHe=function(a){a&1&&(_.re(),_.F(0,"svg",3)(1,"defs")(2,"filter",8),_.I(3,"feImage",9)(4,"feDisplacementMap",10)(5,"feColorMatrix",11)(6,"feDisplacementMap",12)(7,"feColorMatrix",13)(8,"feDisplacementMap",
-14)(9,"feColorMatrix",15)(10,"feBlend",16)(11,"feBlend",17)(12,"feColorMatrix",18),_.G()()());a&2&&(a=_.O(),_.y(2),_.z("id",a.filterId)("width",a.F_())("height",a.hJa()),_.y(),_.z("href",a.bDb())("width",a.F_())("height",a.hJa()),_.y(),_.z("scale",a.b2a().Bpb),_.y(2),_.z("scale",a.b2a().xpb),_.y(2),_.z("scale",a.b2a().wpb),_.y(4),_.z("values",a.b2a().IYc))},KHe=function(a){if(a&1){let b=_.p();_.F(0,"button",19,2);_.N("click",function(c){_.t(b);var d=_.O();return _.v(d.xMa(c))});_.G()}a&2&&(a=_.O(),
-_.S("is-visible",a.GKa()),_.E("iconName",a.fa.Ob))},LHe=function(a){if(a instanceof HTMLTextAreaElement||a instanceof HTMLInputElement)return a.value;var b;return((b=a.textContent)!=null?b:"").replace(/\u200B/g,"")},NHe=function(){var a=_.m(MHe),b,c,d,e;return{Cgb:wU((b=a.Cgb)!=null?b:6E3,0,3E5),H7c:wU((c=a.H7c)!=null?c:5500,1,6E4),nEd:Math.max(1,(d=a.nEd)!=null?d:800),Srd:wU((e=a.Srd)!=null?e:6E3,0,3E5)}};var NDe=[1,0,0,0,1,0,0,0,1];var VDe=["left","center","right"],OHe=function(a,b,c){if(!(a.Tz>.1)){var d=b.bounds,e=b.perspective,f=TDe();b=Object.assign({},b,{zone:c,G6:null});c=Math.min(4,a.instance.definition.Yr*.5);for(let g=0;g<=c;g+=.1)if(UDe(f),a.instance.G2a(g,b,f),f.entities.some(h=>{var n=h.pos.y*e.Ow,q;return((q=h.opacity)!=null?q:1)>.35&&h.pos.x>10&&h.pos.x<d.width-10&&n>0&&n<d.height})){f=Math.max(0,g-.35);f>a.Tz&&(a.Tz=f,a.G6=null);break}}},PHe=function(a){var b=a.definitions.map(e=>e.id);for(var c=b.length-1;c>
-0;c--){var d=Math.floor(a.la()*(c+1));let e=b[c];b[c]=b[d];b[d]=e}b.length>1&&a.ia&&b[0]===a.ia&&(c=1+Math.floor(a.la()*(b.length-1)),d=b[0],b[0]=b[c],b[c]=d);a.ea=b},QHe=class{constructor(a,b={}){this.na=new Map;this.sa=0;this.active=null;this.ea=[];this.ia=null;this.aa=.7;this.ma=!1;this.da=null;this.definitions=a;for(let d of a)this.na.set(d.id,d);var c;this.J=((c=b.seed)!=null?c:20261215)>>>0;this.BVb=b.BVb!==void 0?b.BVb>>>0:void 0;this.la=uU(this.J)}step(a,b){a=Math.max(0,a);if(this.definitions.length!==
+!1;a.setTransform(1,0,0,1,0,0);CHe(a,ma,u,n,e);a.restore()}},GHe=function(a,b,c){return{x:a.Wtf,y:a.Xtf*b,radius:a.radius,gte:b,y3e:a.progress,wef:a.progress,Fvc:a.Fvc,seed:a.xef,R5a:c,Wdb:a.Wdb,Vba:a.Vba.map(d=>({progress:wU((d.Y8e-.12)/.84,0,1),strength:d.opacity}))}},IHe=function(a={}){return new HHe(a)};var NDe=[1,0,0,0,1,0,0,0,1];var VDe=["left","center","right"],OHe=function(a,b,c){if(!(a.Tz>.1)){var d=b.bounds,e=b.perspective,f=TDe();b=Object.assign({},b,{zone:c,G6:null});c=Math.min(4,a.instance.definition.Yr*.5);for(let g=0;g<=c;g+=.1)if(UDe(f),a.instance.G2a(g,b,f),f.entities.some(h=>{var n=h.pos.y*e.Ow,q;return((q=h.opacity)!=null?q:1)>.35&&h.pos.x>10&&h.pos.x<d.width-10&&n>0&&n<d.height})){f=Math.max(0,g-.35);f>a.Tz&&(a.Tz=f,a.G6=null);break}}},PHe=function(a){var b=a.definitions.map(e=>e.id);for(var c=b.length-1;c>
+0;c--){var d=Math.floor(a.la()*(c+1));let e=b[c];b[c]=b[d];b[d]=e}b.length>1&&a.ia&&b[0]===a.ia&&(c=1+Math.floor(a.la()*(b.length-1)),d=b[0],b[0]=b[c],b[c]=d);a.ea=b},QHe=class{constructor(a,b={}){this.na=new Map;this.sa=0;this.active=null;this.ea=[];this.ia=null;this.aa=.7;this.ma=!1;this.da=null;this.definitions=a;for(let d of a)this.na.set(d.id,d);var c;this.J=((c=b.seed)!=null?c:(Math.random()*4294967296)>>>0)>>>0;this.BVb=b.BVb!==void 0?b.BVb>>>0:void 0;this.la=uU(this.J)}step(a,b){a=Math.max(0,a);if(this.definitions.length!==
 0)if(b)if(this.ma||(this.ma=!0,this.active===null&&(this.aa=.7)),this.active!==null)this.active.G6=this.active.Tz,this.active.Tz+=a,this.active.Tz>=this.active.instance.definition.Yr&&(this.active=null,this.aa=xU(1.2,2.2,this.la()));else{if(this.aa-=a,!(this.aa>0)){this.ea.length===0&&PHe(this);let c=this.ea.shift();c&&(b=this.na.get(c))&&(a=vU(this.J,++this.sa),this.active={instance:b.create(a),Tz:0,G6:null,kGd:!0},this.ia=c)}}else this.ma=!1}sample(a,b,c){var d=this.active;if(d){var e=WDe(a.bounds);
 d.kGd&&(d.kGd=!1,OHe(d,a,e));a=Object.assign({},a,{zone:e,G6:c?d.G6:null});d.instance.G2a(wU(d.Tz,0,d.instance.definition.Yr),a,b);c&&(d.G6=d.Tz)}}reset(a){a!==void 0?(this.J=a>>>0,this.ia=null):this.J=vU(this.J,++this.sa+17);this.la=uU(this.J);this.active=null;this.ea=[];this.aa=.7;this.ma=!1;this.da=null}};var TU={snow:"#eef1f2",Qf:"#efe7d7",Yq:"#e2d9c6",OD:"#b8ad9d",wJ:"#8e8173",gK:"#b08a65",t2:"#5d4b3f",eI:"#c8d1d7",D3:"#8b98a4",fVb:"#7b8ea2",nk:"#5a6977",Jk:"#2e3640",wOa:"#9aab97",HSb:"#6d8470",pBc:"#3e594f",teal:"#2e5c62",Bsb:"#78999a",Qda:"#d2703b",e3:"#bf4a3e",Hta:"#cc9d45",lN:"#a44c42",Nfc:"#f0b05a",Ofc:"#ffe2a6",aVb:"#ecc9ae",vAd:"#d8ab89",CAc:"#b8875f",DAc:"#8b5e41",EAc:"#6b4732",eye:"#1f2630",Oua:"#d99a90",WFa:"#b67a70",tga:"#2e2a2c",Wfc:"#5a4334",C9c:"#87503a",dMe:"#c9a96e",B3:"#c8b393",
 V6b:"#b8924a",qec:"#6f7f86",Vdb:"#d5dadb",iFb:"#c39a98",TWa:"#a9b2a6"},KU=Object.assign({},TU,{Xmg:TU.snow,Dkg:TU.Jk,fgg:TU.t2,ggg:TU.Jk,gng:TU.D3,hng:TU.eI,Qog:TU.B3,Rog:TU.gK,Qng:TU.Yq,Rng:TU.OD,Ong:TU.Nfc,Png:TU.Ofc,Kfg:TU.gK,Jfg:TU.Qda,rgg:TU.nk,Ufg:TU.nk,Vfg:TU.OD,dgg:TU.e3,iog:TU.qec,kog:TU.Vdb,mog:TU.iFb,jog:TU.TWa,ugg:TU.nk,wgg:TU.TWa,vgg:TU.iFb,Ing:TU.Qf,Hng:TU.lN,Jng:TU.nk,Lng:TU.teal,Mng:TU.Jk,Kng:TU.Qf,qig:"#b2524a",pig:TU.snow,Olg:"#23292f",Plg:TU.D3,Fng:TU.Jk,sjg:TU.fVb,tjg:TU.Hta,yjg:TU.OD,
@@ -374,7 +382,7 @@ c.x,c.y,f.x,f.y,h)):this.J.line(d.x,d.y,f.x,f.y,h);b=nV(this,b.color);a.save();a
 235,255],txd:.125,Zyc:.06,jud:"rgba(196, 234, 255, 0.44)",Gwc:"rgba(116, 188, 228, 0.24)",iud:"rgba(96, 182, 226, 0.1)",hud:"rgba(138, 206, 240, 0.2)",J7c:[210,242,255],I7c:.62,txc:[222,245,255],bvd:[6,24,38],avd:.22},uHe={g9c:[92,170,222],Mfc:[126,194,236],Lfc:[168,220,246],e9c:.4,f9c:.11,iId:[248,253,255],hId:.11,q5c:[255,255,255],p5c:[72,166,224],gXc:[255,255,255],fXc:.07,y$b:[255,255,255],x$b:.92,p_c:[46,124,174],o_c:.4,nVc:"rgba(238, 250, 255, 0.32)",oVc:"rgba(60, 138, 188, 0.24)",qVc:"rgba(248, 253, 255, 0.52)",
 rVc:"rgba(64, 144, 194, 0.3)",sVc:"rgba(255, 255, 255, 0.78)",pVc:"rgba(255, 255, 255, 0.96)",O7c:[244,252,255],N7c:.42,Tac:[226,242,253],k1c:.9,l1c:[70,146,204],Uac:.42,JJd:[255,255,255],IJd:.1,uxd:[255,255,255],txd:.2,Zyc:.1,jud:"rgba(255, 255, 255, 0.85)",Gwc:"rgba(92, 166, 214, 0.56)",iud:"rgba(84, 164, 216, 0.18)",hud:"rgba(116, 182, 224, 0.42)",J7c:[92,172,222],I7c:.58,txc:[255,255,255],bvd:[56,132,180],avd:.3},EHe={tJd:"#031019",vJd:"#082638",wJd:"#11405a",uJd:"#5aa6cc",lJd:"#79c0e2",mJd:"#2f7398",
 did:"#a9d7ef",VAc:"#c9e4f3",JAd:"#7fa9c2",KAd:"#0a1f30",Hwc:"#8ccfee",M6c:"#010811",uAd:"#4f8fb2"},DHe={tJd:"#0b2d44",vJd:"#174c6c",wJd:"#2a6d94",uJd:"#a6daf2",lJd:"#d2effc",mJd:"#76b4d8",did:"#ffffff",VAc:"#ffffff",JAd:"#b4d9ee",KAd:"#7db3d4",Hwc:"#c3e9fa",M6c:"#04131f",uAd:"#9fd0ea"},zHe=[.03125,.53125,.15625,.65625,.78125,.28125,.90625,.40625,.21875,.71875,.09375,.59375,.96875,.46875,.84375,.34375],qJe=function(a){var b=Math.max(16,Math.round(a.width)),c=Math.max(16,Math.round(a.height)),d,e=wU((d=
-a.dk)!=null?d:1,1,2),f;d=wU((f=a.borderRadius)!=null?f:24,0,Math.min(b,c)*.5);var g,h,n,q;return{width:b,height:c,dk:e,borderRadius:d,theme:(g=a.theme)!=null?g:"dark",seed:((h=a.seed)!=null?h:202612)>>>0,TB:(n=a.TB)!=null?n:!1,Lba:(q=a.Lba)!=null?q:!0}},sJe=function(a,b=!0){a.Ka++;a.J=null;a.ea=null;a=rJe(a,b);for(let c of a)c()},uJe=function(a){return Math.max(1,Math.round(tJe(a)*a.Ik.dk))},vJe=function(a,b){if(!a.disposed){var c,d=wU((c=b.alpha)!=null?c:.34,.01,1),e=a.Ik.dk,f=uJe(a),g=[],h=Number.NaN,
+a.dk)!=null?d:1,1,2),f;d=wU((f=a.borderRadius)!=null?f:24,0,Math.min(b,c)*.5);var g,h,n,q;return{width:b,height:c,dk:e,borderRadius:d,theme:(g=a.theme)!=null?g:"dark",seed:((h=a.seed)!=null?h:(Math.random()*4294967296)>>>0)>>>0,TB:(n=a.TB)!=null?n:!1,Lba:(q=a.Lba)!=null?q:!0}},sJe=function(a,b=!0){a.Ka++;a.J=null;a.ea=null;a=rJe(a,b);for(let c of a)c()},uJe=function(a){return Math.max(1,Math.round(tJe(a)*a.Ik.dk))},vJe=function(a,b){if(!a.disposed){var c,d=wU((c=b.alpha)!=null?c:.34,.01,1),e=a.Ik.dk,f=uJe(a),g=[],h=Number.NaN,
 n=Number.NaN,q=(r,u)=>{var w=b.cx!==void 0&&b.cy!==void 0,A,C=((A=b.cx)!=null?A:0)+r,H;A=((H=b.cy)!=null?H:0)+u;H=b.x0+r;var K=b.y0+u;r=b.x1+r;u=b.y1+u;var M=Math.max(1,Math.ceil(Math.hypot(r-H,u-K)*e*(w?1.25:1)/(f*.6)));for(let U=0;U<=M;U++){var R=U/M,Q=void 0;if(w){let W=1-R;Q=W*W*H+2*W*R*C+R*R*r;R=W*W*K+2*W*R*A+R*R*u}else Q=H+(r-H)*R,R=K+(u-K)*R;Q=Math.floor(Q*e/f);R=Math.floor(R*e/f);if(Q!==h||R!==n)g.push(Q,R),h=Q,n=R}};q(0,0);c=g.length;if(b.PEc&&b.PEc>.1){let r=b.x1-b.x0,u=b.y1-b.y0,w=Math.hypot(r,
 u)||1;h=Number.NaN;q(-u/w*b.PEc,r/w*b.PEc)}for(q=0;q<g.length;q+=2)a.aa.push(g[q],g[q+1],q<c?0:1,d,0);a.aa.length>3E4&&a.aa.splice(0,a.aa.length-3E4)}},tJe=function(a){var b;return(b=a.bJ)!=null?b:AHe(a.Ik.dk)},wJe=function(a,b,c){var d=a.aa;if(!(d.length===0||c<=.01)){var e=dV(a.Ik.theme),f=b.getTransform();a=uJe(a);var g=new Map,h=(r,u,w)=>{BHe(g,r,u,w)};for(let r=0;r<d.length;r+=5){let u=d[r],w=d[r+1],A=d[r+2];var n=d[r+3]*c,q=d[r+4]/1.5;if(q<.35)q=1;else if(q<.6)q=.62;else if(q<.82){if(kV(u,w)>=
 .65)continue;q=.4}else{if(kV(u,w)>=.35)continue;q=.25}n=Math.round(n*q*20)/20;n<=0||(A===0?(h(eV(e.txc,n),u,w),h(eV(e.bvd,n*e.avd),u,w+1)):h(eV(e.txc,n*.55),u,w))}b.save();b.setTransform(1,0,0,1,0,0);b.imageSmoothingEnabled=!1;CHe(b,g,Math.round(f.e),Math.round(f.f),a);b.restore()}},xJe=function(a){a.na||(a.J&&a.ea&&(a.ea(),a.ea=null),a.na||sJe(a,!0))},yJe=function(a){if(a.disposed)return null;if(a.ia)return a.ia;xJe(a);var b=a.Ik,c=b.width,d=b.height,e=b.borderRadius,f=b.seed;b=wU(Math.round(c*.5),
@@ -432,63 +440,160 @@ this.jb=this.Za=this.zd=this.Pb=this.Jb=null;this.ub=new Float32Array(0);this.Ed
 Mz:a.Mz,bJ:sHe(mV,eFe({width:a.width,height:a.height,borderRadius:a.borderRadius,HG:0,perspective:mV,F$:!1}).mu,a.dk)};a.rc?a.dirty&&(a.rc.configure(b),a.dirty=!1):(a.rc=new IJe(Object.assign({},b,{WCe:!0})),a.dirty=!1);return a.rc},HHe=class{constructor(a){this.height=this.width=0;this.dk=1;this.disposed=this.dirty=!1;this.rc=null;var b;this.theme=(b=a.theme)!=null?b:"dark";var c;this.borderRadius=(c=a.borderRadius)!=null?c:24;this.seed=a.seed;var d;this.TB=(d=a.TB)!=null?d:!0;var e;this.Lba=(e=
 a.Lba)!=null?e:!0;this.Mz=a.Mz}resize(a,b,c,d){this.disposed||(a=Math.max(0,Math.round(a)),b=Math.max(0,Math.round(b)),d=Math.max(0,d),this.width===a&&this.height===b&&this.dk===c&&this.borderRadius===d)||(this.width=a,this.height=b,this.dk=c,this.borderRadius=d,this.dirty=!0)}setTheme(a){this.theme!==a&&(this.theme=a,this.dirty=!0)}def(a){this.TB!==a&&(this.TB=a,this.dirty=!0)}Geb(){var a=JJe(this);return a?a.Geb():null}Q8b(){this.rc&&!this.disposed&&(this.rc.aa=[])}render(a,b){var c=JJe(this);if(c){var d=
 b.holes.length>0?b.holes.map(e=>GHe(e,b.Ow,b.Tz)):void 0;c.render(a,{DF:b.DF,LG:b.LG,esa:b.esa,holes:d,V7:b.Tz,clear:!1,k7e:!0,hn:b.hn,bJ:b.bJ})}}Hba(){var a=JJe(this);return a?HJe(a):Promise.resolve()}dispose(){this.disposed||(this.disposed=!0,this.rc&&(this.rc.dispose(),this.rc=null))}};var KJe=function(a){var b=Math.max(1,Math.round(a.width*a.dk)),c=Math.max(1,Math.round((a.height+a.HG)*a.dk));for(let d of[a.canvas,a.aea])!d||d.width===b&&d.height===c||(d.width=b,d.height=c)},LJe=function(a,b,c=0,d){a.DF=wU(b,0,1);a.LG=wU(c,0,1);d!==void 0?a.esa=d:a.LG<=0&&(a.esa=void 0)},NJe=function(a,b){var c=a.Ea;if(!(a.disposed||!c||a.width<=0||a.height<=0)){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,a.canvas.width,a.canvas.height);var d,e=(d=a.ma)!=null?d:c,f=e!==c;f&&a.aea&&(e.setTransform(1,
-0,0,1,0,0),e.clearRect(0,0,a.aea.width,a.aea.height));if(a.DF<=.001||a.LG>=.999)a.ea=!1;else{d=eFe({width:a.width,height:a.height,borderRadius:a.borderRadius,HG:a.HG,perspective:mV,F$:a.F$});var g=b||a.hn,h=a.LG>0,n=0;if(a.DF>=.99||h&&a.aa.active!==null)n=1,h&&g&&(n=wU(1-a.LG/.1875,0,1));var q,r=h?(q=a.esa)!=null?q:{x:a.width*.5,y:a.height*.4}:void 0;UDe(a.J);b=!b&&a.ea;a.ea=!1;if(n>.001){q={bounds:d,perspective:mV,theme:a.theme,hn:g};if(g){var u=a.aa,w=a.J;if(u.definitions.length!==0){var A,C=(A=
+0,0,1,0,0),e.clearRect(0,0,a.aea.width,a.aea.height));if(a.DF<=.001||a.LG>=.999)a.ea=!1;else{d=eFe({width:a.width,height:a.height,borderRadius:a.borderRadius,HG:a.HG,perspective:mV,F$:a.F$});a.safeZone&&(d.Vpa=a.safeZone(a.width,a.height));var g=b||a.hn,h=a.LG>0,n=0;if(a.DF>=.99||h&&a.aa.active!==null)n=1,h&&g&&(n=wU(1-a.LG/.1875,0,1));var q,r=h?(q=a.esa)!=null?q:{x:a.width*.5,y:a.height*.4}:void 0;UDe(a.J);b=!b&&a.ea;a.ea=!1;if(n>.001){q={bounds:d,perspective:mV,theme:a.theme,hn:g};if(g){var u=a.aa,w=a.J;if(u.definitions.length!==0){var A,C=(A=
 u.BVb)!=null?A:u.J;if(!u.da||u.da.seed!==C){var H;A=(H=u.na.get("ice-fishing"))!=null?H:u.definitions[0];u.da={seed:C,instance:A.create(vU(C,101))}}if(H=u.da.instance){var K;A=(K=H.definition.dkf)!=null?K:H.definition.PHb;H.G2a(A,Object.assign({},q,{hn:!0,G6:null,zone:WDe(q.bounds)}),w)}}}else a.aa.sample(q,a.J,b);if(h)a.J.qtb.length=0,!g&&r&&MJe(a,d,r);else if(b&&a.J.qtb.length>0&&(H=a.kW,K=a.J.qtb,h=mV.Ow,K.length!==0&&(H=JJe(H))))for(var M of K)vJe(H,{x0:M.x0,y0:M.y0*h,x1:M.x1,y1:M.y1*h,alpha:M.opacity})}c.setTransform(a.dk,
-0,0,a.dk,0,a.HG*a.dk);M={Ik:mV,theme:a.theme,mu:d.mu,dk:a.dk,Qcc:n};c.save();DU(c,0,0,a.width,a.height,d.borderRadius);c.clip();a.kW.render(c,{DF:a.DF,LG:a.LG,esa:r,Tz:a.Tz,holes:a.J.holes,Ow:mV.Ow,hn:g,bJ:sHe(mV,d.mu,a.dk)});g=a.da;r=a.J;h=M.Ik;H=M.Qcc;if(!(H<=.001||r.Zva.length===0)){A=r.Zva;r=h;K=lV[M.theme];h=sHe(h,M.mu,M.dk);b=new Map;for(var R of A){A=wU(R.opacity*H,0,1);if(A<=.01)continue;A=Math.round(A*8);q=b.get(A);q||(q=[],b.set(A,q));q.push(R)}if(b.size!==0){c.save();for(let [U,W]of b){R=
+0,0,a.dk,0,a.HG*a.dk);M={Ik:mV,theme:a.theme,mu:d.mu,dk:a.dk,Qcc:n};c.save();DU(c,0,0,a.width,a.height,d.borderRadius);c.clip();a.kW.render(c,{DF:a.DF,LG:a.LG,esa:r,Tz:a.Tz,holes:a.J.holes,Ow:mV.Ow,hn:g,bJ:sHe(mV,d.mu,a.dk)*(a.bJScale||1)});g=a.da;r=a.J;h=M.Ik;H=M.Qcc;if(!(H<=.001||r.Zva.length===0)){A=r.Zva;r=h;K=lV[M.theme];h=sHe(h,M.mu,M.dk);b=new Map;for(var R of A){A=wU(R.opacity*H,0,1);if(A<=.01)continue;A=Math.round(A*8);q=b.get(A);q||(q=[],b.set(A,q));q.push(R)}if(b.size!==0){c.save();for(let [U,W]of b){R=
 U;H=W;g.J.begin(h);for(var Q of H)g.J.line(Q.x0,Q.y0*r.Ow,Q.x1,Q.y1*r.Ow,Q.Tf!==void 0?wU(Math.round(Q.Tf/1.3),1,3):1);c.globalAlpha=R/8;g.J.flush(c,K.nAd)}c.restore()}}f||kJe(a.da,c,a.J,M);c.restore();f&&(e.setTransform(a.dk,0,0,a.dk,0,a.HG*a.dk),e.save(),DU(e,0,0,a.width,a.height,d.borderRadius),e.clip(),kJe(a.da,e,a.J,M),e.restore());n>.001&&(e.save(),c=a.width,Q=a.height,f=d.borderRadius,d=a.HG,d<=0?DU(e,0,0,c,Q,f):(f=Math.max(0,Math.min(f,c*.5,Q*.5)),d=-d,e.beginPath(),e.moveTo(0,d),e.lineTo(c,
 d),e.lineTo(c,Q-f),f>0&&e.arcTo(c,Q,c-f,Q,f),e.lineTo(f,Q),f>0&&e.arcTo(0,Q,0,Q-f,f),e.closePath()),e.clip(),oJe(a.da,e,a.J,M),e.restore())}}},MJe=function(a,b,c){var d=a.J,e=a.LG;b=b.mu;var f=a.width,g=a.height,h=lV[a.theme].kGc;a=(R,Q,U)=>{R=LU({x:R,y:Q,z:0},mV);R=.06+.74*(1-Math.sqrt(1-wU(Math.hypot(R.x-c.x,R.y-c.y)/LDe(c.x,c.y,f,g),0,1)));return wU((e-R)/Math.max(.08,Math.min(U,.98-R)),0,1)};for(var n=0;n<d.AA.length;n++){var q=d.AA[n],r=a(q.pos.x,q.pos.y,.25);r>0&&(d.AA[n]=Object.assign({},q,
 {opacity:q.opacity*(1-r)}))}n=0;for(q=0;q<d.Zva.length;q++){r=d.Zva[q];var u=a(r.x0,r.y0,.25);u<1&&(d.Zva[n++]=Object.assign({},r,{opacity:r.opacity*(1-u)}))}d.Zva.length=n;for(n=0;n<d.entities.length;n++){q=d.entities[n];var w=q.layer==="sky"||q.pos.z>18;u=a(q.pos.x,q.pos.y,w?.35:.25);if(u<=0)continue;var A=void 0;r=(A=q.opacity)!=null?A:1;if(w){var C=void 0;d.entities[n]=Object.assign({},q,{pos:{x:q.pos.x+u*10*b,y:q.pos.y,z:q.pos.z+u*u*26*b},Tg:((C=q.Tg)!=null?C:0)+u*.35,opacity:r*(1-zU(.15,1,u)),
 castShadow:u<.6?q.castShadow:!1});continue}w=q.pos.y*mV.Ow;if(u<.35){d.entities[n]=Object.assign({},q,{pos:{x:q.pos.x,y:q.pos.y,z:q.pos.z+Math.sin(u/.35*Math.PI)*2.5*b}});continue}u=(u-.35)/.65;var H=void 0;d.entities[n]=Object.assign({},q,{pos:{x:q.pos.x,y:q.pos.y,z:Math.min(q.pos.z,0)-u*u*(3-2*u)*5*b},opacity:r*(1-zU(.15,1,u)),U$a:Math.min((H=q.U$a)!=null?H:Number.POSITIVE_INFINITY,w+.5),castShadow:!1,reflect:!1});if(u<.7&&r>.05){w=uU(vU(n+1,q.id.length*131+7));for(let R=0;R<3;R++){let Q=R/3*Math.PI*
 2+w()*1.2,U=(2+u*6)*b*(.7+w()*.5);d.AA.push({pos:{x:q.pos.x+Math.cos(Q)*U,y:q.pos.y+Math.sin(Q)*U*.8,z:Math.sin(u*Math.PI)*(1.5+w()*1.5)*b},Ov:1.3*b,color:h,opacity:r*(1-u),shape:"pixel"})}}}for(A=0;A<d.lines.length;A++)if(H=d.lines[A],C=a(H.from.x,H.from.y,.35),C>0){var K=void 0;d.lines[A]=Object.assign({},H,{opacity:((K=H.opacity)!=null?K:1)*(1-C)})}for(K=0;K<d.fja.length;K++){A=d.fja[K];if(A.points.length===0)continue;H=A.points[0];H=a(H.x,H.y,H.z>18?.35:.25);if(H>0){var M=void 0;d.fja[K]=Object.assign({},
 A,{opacity:((M=A.opacity)!=null?M:1)*(1-H)})}}for(M=0;M<d.nga.length;M++)K=d.nga[M],A=a(K.pos.x,K.pos.y,.25),A>0&&(d.nga[M]=Object.assign({},K,{opacity:K.opacity*(1-A)}))},OJe=class{constructor(a,b){this.paused=!1;this.J=TDe();this.height=this.width=0;this.dk=1;this.Tz=this.ia=this.LG=this.DF=0;this.disposed=this.ea=!1;this.canvas=a;this.Ea=a.getContext("2d");this.ma=(this.aea=b.aea&&b.aea!==a?b.aea:null)?this.aea.getContext("2d"):null;var c;a=(c=b.Mz)!=null?c:pHe;var d;this.theme=(d=b.theme)!=null?
-d:"dark";var e;this.borderRadius=(e=b.borderRadius)!=null?e:24;var f;this.HG=Math.max(0,(f=b.HG)!=null?f:56);var g;this.F$=(g=b.F$)!=null?g:!0;var h;this.hn=(h=b.hn)!=null?h:!1;var n;c=(n=b.Unb)!=null?n:[];n=new Set;d=[];for(let w of c)n.has(w.id)||(n.add(w.id),d.push(w));this.Unb=d;var q,r;this.aa=new QHe(b.events,{seed:(q=b.fHe)!=null?q:b.seed,BVb:(r=b.seed)!=null?r:20261215});var u;this.TB=(u=b.TB)!=null?u:!0;this.da=new pJe(a);if(b.kW)this.kW=b.kW,this.la=!1;else{let w;this.kW=IHe({theme:this.theme,
+d:"dark";var e;this.borderRadius=(e=b.borderRadius)!=null?e:24;var f;this.HG=Math.max(0,(f=b.HG)!=null?f:56);var g;this.F$=(g=b.F$)!=null?g:!0;var h;this.hn=(h=b.hn)!=null?h:!1;var n;c=(n=b.Unb)!=null?n:[];n=new Set;d=[];for(let w of c)n.has(w.id)||(n.add(w.id),d.push(w));this.Unb=d;var q,r;this.aa=new QHe(b.events,{seed:(q=b.fHe)!=null?q:b.seed,BVb:(r=b.seed)!=null?r:(Math.random()*4294967296)>>>0});var u;this.TB=(u=b.TB)!=null?u:!0;this.safeZone=b.safeZone||null;this.bJScale=b.bJScale||1;this.da=new pJe(a);if(b.kW)this.kW=b.kW,this.la=!1;else{let w;this.kW=IHe({theme:this.theme,
 borderRadius:this.borderRadius,seed:b.seed,TB:this.TB,Lba:(w=b.Lba)!=null?w:!0,Mz:a});this.la=!0}}resize(a,b,c=1,d){this.disposed||(this.width=Math.max(0,Math.round(a)),this.height=Math.max(0,Math.round(b)),this.dk=wU(Number.isFinite(c)?c:1,1,2),d!==void 0&&(this.borderRadius=Math.max(0,d)),KJe(this),this.width>0&&this.height>0&&this.kW.resize(this.width,this.height,this.dk,this.borderRadius))}setTheme(a){this.theme!==a&&(this.theme=a,this.ia=0,this.kW.setTheme(a))}Geb(){var a,b,c;return(c=(b=(a=
-this.kW).Geb)==null?void 0:b.call(a))!=null?c:null}setOptions(a){a.theme!==void 0&&this.setTheme(a.theme);var b=!1;a.borderRadius!==void 0&&a.borderRadius!==this.borderRadius&&(this.borderRadius=Math.max(0,a.borderRadius),b=!0);a.HG!==void 0&&Math.max(0,a.HG)!==this.HG&&(this.HG=Math.max(0,a.HG),KJe(this));a.F$!==void 0&&(this.F$=a.F$);a.hn!==void 0&&(this.hn=a.hn);if(a.TB!==void 0&&a.TB!==this.TB){this.TB=a.TB;let c,d;(d=(c=this.kW).def)==null||d.call(c,this.TB)}b&&this.width>0&&this.height>0&&this.kW.resize(this.width,
+this.kW).Geb)==null?void 0:b.call(a))!=null?c:null}setOptions(a){a.theme!==void 0&&this.setTheme(a.theme);var b=!1;a.borderRadius!==void 0&&a.borderRadius!==this.borderRadius&&(this.borderRadius=Math.max(0,a.borderRadius),b=!0);a.HG!==void 0&&Math.max(0,a.HG)!==this.HG&&(this.HG=Math.max(0,a.HG),KJe(this));a.F$!==void 0&&(this.F$=a.F$);a.safeZone!==void 0&&(this.safeZone=a.safeZone);a.bJScale!==void 0&&(this.bJScale=a.bJScale);a.Lba!==void 0&&this.kW.Lba!==a.Lba&&(this.kW.Lba=a.Lba,this.kW.dirty=!0);a.hn!==void 0&&(this.hn=a.hn);if(a.TB!==void 0&&a.TB!==this.TB){this.TB=a.TB;let c,d;(d=(c=this.kW).def)==null||d.call(c,this.TB)}b&&this.width>0&&this.height>0&&this.kW.resize(this.width,
 this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return this.paused}step(a){if(!(this.disposed||this.paused||this.width<=0||this.height<=0||(a=wU(Number.isFinite(a)?a:0,0,.05),a<=0))){this.Tz+=a;var b=this.kW;if(b.rc&&!b.disposed&&a>0&&(b=b.rc,!(b.disposed||b.aa.length===0||a<=0))){b=b.aa;var c=0;for(var d=0;d<b.length;d+=5){let e=b[d+4]+a;e>=1.5||(b[c]=b[d],b[c+1]=b[d+1],b[c+2]=b[d+2],b[c+3]=b[d+3],b[c+4]=e,c+=5)}b.length=c}if(!(this.ia>=this.Unb.length))for(c=(b=typeof performance!==
 "undefined")?performance.now():0,d=this.da.ia;this.ia<this.Unb.length&&(WIe(d,this.Unb[this.ia],this.theme),this.ia++,b&&!(performance.now()-c>=1.5)););this.aa.step(a,this.DF>=.99&&this.LG<=0);this.ea=!0}}render(){NJe(this,!1)}dispose(){this.disposed||(this.disposed=!0,this.da.dispose(),this.la&&this.kW.dispose(),UDe(this.J))}};
 </script>
 <script>
+/*
+ * Frozen Lake — clean public wrapper around the compiled ice engine above.
+ *
+ * The engine script is a minified bundle, so this wrapper is the documented
+ * surface: it owns the phase state machine (freezing / frozen / thawing /
+ * waiting), the refraction filter, idle auto-freeze, reduced-motion
+ * handling, and teardown. Nothing outside this file should reach into
+ * engine internals; use window.FrozenLake instead:
+ *
+ *   FrozenLake.freeze()            start freezing now
+ *   FrozenLake.thaw(origin?)       melt from a point {x, y} in box pixels
+ *   FrozenLake.playScene(id)       "ice-fishing" | "kite-flying" |
+ *                                  "ice-hockey" | "ice-skating"
+ *   FrozenLake.setAutoCycle()      back to the automatic scene rotation
+ *   FrozenLake.setTheme("dark"|"light")
+ *   FrozenLake.setOptions({...})   see CONFIG.options below
+ *   FrozenLake.warmup()            Promise; pre-generate ice textures
+ *                                  off the main thread's critical path
+ *   FrozenLake.dispose()           cancel rAF/observers/listeners and
+ *                                  release engine resources
+ */
 (() => {
-  const box = document.getElementById("promptBox");
-  const refractLayer = document.getElementById("refractLayer");
-  const lakeCanvas = document.getElementById("lakeCanvas");
-  const actorCanvas = document.getElementById("actorCanvas");
-  const filterEl = document.getElementById("ms-frozen-lake-refract");
-  const feMap = document.getElementById("feMap");
-  const dispR = document.getElementById("dispR");
-  const dispG = document.getElementById("dispG");
-  const dispB = document.getElementById("dispB");
-  const tintMatrix = document.getElementById("tintMatrix");
-  const sceneSelect = document.getElementById("sceneSelect");
-  const btnTheme = document.getElementById("btnTheme");
+  "use strict";
 
+  const CONFIG = {
+    // Phase timings, milliseconds.
+    idleDelayMs: 6000, // idle time before auto-freeze / re-freeze
+    freezeMs: 5500,
+    thawMs: 800,
+    cooldownMs: 6000, // after a thaw, wait at least this long to re-freeze
+    maxFrameMs: 50, // dt clamp: tab switches must not snap the animation
+    // Engine options, all live-tunable via FrozenLake.setOptions().
+    options: {
+      frostDepth: true, // TB: deeper frost texture
+      edgeFade: true, // Lba: fade ice at the container edge
+      headroom: 56, // HG: px of sky above the box for actors
+      horizonDip: true, // F$: horizon curves down at the sides
+      pixelGrid: 1, // bJ scale: procedural pixel-grid size multiplier
+      refraction: 2.8, // displacement strength of the ice lens
+      chromatic: 0.12, // chromatic aberration split
+      autoRefreeze: true,
+    },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const box = $("promptBox");
+  const input = $("promptInput");
+  const refractLayer = $("refractLayer");
+  const lakeCanvas = $("lakeCanvas");
+  const actorCanvas = $("actorCanvas");
+  const filterEl = $("frozen-lake-refract");
+  const feMap = $("feMap");
+  const dispR = $("dispR"), dispG = $("dispG"), dispB = $("dispB");
+  const tintMatrix = $("tintMatrix");
+  const sceneSelect = $("sceneSelect");
+  const btnTheme = $("btnTheme");
+
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reducedMotion = motionQuery.matches;
   let theme = "dark";
-  let phase = "freezing";
+  let phase = "waiting"; // waiting -> freezing -> frozen -> thawing -> waiting
   let freeze = 0, thaw = 0, focus = 0, hovered = false;
   let thawOrigin;
   let lastTs = null;
   let mapUrl = null;
+  let rafId = null;
+  let idleTimer = null;
+  let lastThawAt = 0;
+  let disposed = false;
+  const options = { ...CONFIG.options };
+
+  // Safe zone for actors/props, measured from the real UI inside the box
+  // (textarea + pill buttons) instead of a hardcoded corner box.
+  function safeZone(width, height) {
+    const boxRect = box.getBoundingClientRect();
+    let left = width, right = 0, bottom = 0;
+    for (const el of box.querySelectorAll("textarea, .pill")) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      left = Math.min(left, r.left - boxRect.left);
+      right = Math.max(right, r.right - boxRect.left);
+      bottom = Math.max(bottom, r.bottom - boxRect.top);
+    }
+    if (right <= 0) return { left: 0, top: 0, right: Math.min(width - 24, 300), bottom: Math.min(40, height * 0.42) };
+    return {
+      left: Math.max(0, Math.floor(left)),
+      top: 0,
+      right: Math.min(width, Math.ceil(right)),
+      bottom: Math.min(height, Math.ceil(bottom)),
+    };
+  }
 
   const controller = new OJe(lakeCanvas, {
-    events: QIe, theme, borderRadius: 24, HG: 56, F$: true, hn: false,
-    fHe: (Math.random() * 4294967296) >>> 0, TB: true, Unb: RIe, aea: actorCanvas
+    events: QIe,
+    theme,
+    borderRadius: 24,
+    HG: options.headroom,
+    F$: options.horizonDip,
+    hn: reducedMotion,
+    fHe: (Math.random() * 4294967296) >>> 0,
+    TB: options.frostDepth,
+    Lba: options.edgeFade,
+    Unb: RIe,
+    aea: actorCanvas,
+    safeZone,
+    bJScale: options.pixelGrid,
   });
 
-  function syncSize() {
-    const r = box.getBoundingClientRect();
-    const w = Math.round(r.width), h = Math.round(r.height);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rad = parseFloat(getComputedStyle(box).borderTopLeftRadius) || 24;
-    if (w <= 0 || h <= 0) return;
-    controller.resize(w, h, dpr, rad);
-    filterEl.setAttribute("width", w); filterEl.setAttribute("height", h);
-    feMap.setAttribute("width", w); feMap.setAttribute("height", h);
+  function refreshMap() {
     mapUrl = controller.Geb();
     if (mapUrl) feMap.setAttribute("href", mapUrl);
   }
 
+  // Chunked idle-time texture generation; safe to call repeatedly.
+  function warmup() {
+    return controller.kW && controller.kW.Hba ? controller.kW.Hba() : Promise.resolve();
+  }
+
+  function syncSize() {
+    const r = box.getBoundingClientRect();
+    const w = Math.round(r.width), h = Math.round(r.height);
+    if (w <= 0 || h <= 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rad = parseFloat(getComputedStyle(box).borderTopLeftRadius) || 24;
+    controller.resize(w, h, dpr, rad);
+    filterEl.setAttribute("width", w); filterEl.setAttribute("height", h);
+    feMap.setAttribute("width", w); feMap.setAttribute("height", h);
+    refreshMap();
+    warmup();
+  }
+
   function updateFilter() {
-    const fx = yHe(freeze, thaw, theme, { hn: false, uR: focus });
+    const fx = yHe(freeze, thaw, theme, {
+      hn: reducedMotion,
+      uR: focus,
+      lkg: options.refraction,
+      kkg: options.chromatic,
+    });
     if (!fx.active) {
       refractLayer.style.backdropFilter = "none";
       refractLayer.style.webkitBackdropFilter = "none";
@@ -499,7 +604,7 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
       dispG.setAttribute("scale", fx.xpb);
       dispB.setAttribute("scale", fx.wpb);
       tintMatrix.setAttribute("values", fx.IYc);
-      const bf = "url(#ms-frozen-lake-refract) blur(" + fx.nea + "px) saturate(" + fx.jxc + ")";
+      const bf = "url(#frozen-lake-refract) blur(" + fx.nea + "px) saturate(" + fx.jxc + ")";
       refractLayer.style.backdropFilter = bf;
       refractLayer.style.webkitBackdropFilter = bf;
     } else {
@@ -509,10 +614,40 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     }
   }
 
+  function playScene(id) {
+    if (id === "auto") return setAutoCycle();
+    const def = QIe.find((d) => d.id === id);
+    if (!def) return false;
+    controller.aa.active = {
+      instance: def.create((Math.random() * 4294967296) >>> 0),
+      Tz: 0, G6: null, kGd: true,
+    };
+    return true;
+  }
+
+  function setAutoCycle() {
+    controller.aa.reset();
+  }
+
+  function clearIdle() {
+    if (idleTimer !== null) { clearTimeout(idleTimer); idleTimer = null; }
+  }
+
+  function scheduleAutoFreeze() {
+    clearIdle();
+    if (!options.autoRefreeze || disposed) return;
+    const cooldownLeft = Math.max(0, CONFIG.cooldownMs - (performance.now() - lastThawAt));
+    idleTimer = setTimeout(() => {
+      idleTimer = null;
+      if (phase === "waiting" && !input.value) startFreeze();
+    }, Math.max(CONFIG.idleDelayMs, cooldownLeft));
+  }
+
   function startFreeze() {
+    clearIdle();
     phase = "freezing"; freeze = 0; thaw = 0; thawOrigin = undefined;
     controller.aa.reset(); controller.Q8b();
-    if (sceneSelect.value !== "auto") triggerScene(sceneSelect.value);
+    if (sceneSelect.value !== "auto") playScene(sceneSelect.value);
   }
 
   function startThaw(origin) {
@@ -520,22 +655,21 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     phase = "thawing"; thaw = 0; thawOrigin = origin;
   }
 
-  function triggerScene(id) {
-    if (id === "auto") { controller.aa.reset(); return; }
-    const def = QIe.find((d) => d.id === id);
-    if (!def) return;
-    controller.aa.active = { instance: def.create((Math.random() * 4294967296) >>> 0), Tz: 0, G6: null, kGd: true };
-  }
-
   function tick(ts) {
-    const dtMs = lastTs === null ? 16.67 : Math.max(0, ts - lastTs);
+    if (disposed) return;
+    const dtMs = lastTs === null ? 16.67 : Math.min(CONFIG.maxFrameMs, Math.max(0, ts - lastTs));
     lastTs = ts;
     if (phase === "freezing") {
-      freeze = Math.min(1, freeze + dtMs / 5500);
+      freeze = Math.min(1, freeze + dtMs / CONFIG.freezeMs);
       if (freeze >= 1) phase = "frozen";
     } else if (phase === "thawing") {
-      thaw += dtMs / 800;
-      if (thaw >= 1) { phase = "waiting"; freeze = 0; thaw = 0; thawOrigin = undefined; controller.aa.reset(); controller.Q8b(); }
+      thaw += dtMs / CONFIG.thawMs;
+      if (thaw >= 1) {
+        phase = "waiting"; freeze = 0; thaw = 0; thawOrigin = undefined;
+        lastThawAt = performance.now();
+        controller.aa.reset(); controller.Q8b();
+        scheduleAutoFreeze();
+      }
     }
     const targetFocus = phase === "frozen" && hovered ? 1 : 0;
     if (focus !== targetFocus) {
@@ -547,27 +681,113 @@ this.height,this.dk,this.borderRadius)}Q8b(){this.kW.Q8b()}isPaused(){return thi
     controller.step(dtMs / 1000);
     controller.render();
     updateFilter();
-    requestAnimationFrame(tick);
+    rafId = requestAnimationFrame(tick);
   }
 
-  new ResizeObserver(syncSize).observe(box);
-  syncSize();
-  document.getElementById("btnFreeze").onclick = startFreeze;
-  document.getElementById("btnThaw").onclick = () => startThaw({ x: box.clientWidth * 0.5, y: box.clientHeight * 0.5 });
-  sceneSelect.onchange = () => { if (phase === "waiting") startFreeze(); triggerScene(sceneSelect.value); };
-  btnTheme.onclick = () => {
-    theme = theme === "dark" ? "light" : "dark";
+  function setTheme(next) {
+    theme = next === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = theme;
     btnTheme.textContent = "Theme: " + (theme === "dark" ? "Dark" : "Light");
     controller.setTheme(theme);
-  };
-  box.addEventListener("pointerenter", () => hovered = true);
-  box.addEventListener("pointerleave", () => hovered = false);
-  box.addEventListener("pointerdown", (e) => {
+    refreshMap(); // theme invalidates the ice cache; regenerate the lens map
+    warmup();
+  }
+
+  function setOptions(next) {
+    Object.assign(options, next);
+    controller.setOptions({
+      TB: options.frostDepth,
+      Lba: options.edgeFade,
+      HG: options.headroom,
+      F$: options.horizonDip,
+      hn: reducedMotion,
+      bJScale: options.pixelGrid,
+    });
+    refreshMap();
+    warmup();
+    if (options.autoRefreeze && phase === "waiting") scheduleAutoFreeze();
+    if (!options.autoRefreeze) clearIdle();
+  }
+
+  function onMotionChange(event) {
+    reducedMotion = event.matches;
+    controller.setOptions({ hn: reducedMotion });
+  }
+
+  function onTyping() {
+    // Typing thaws the lake and holds off re-freezing while text remains.
+    if (input.value && (phase === "frozen" || phase === "freezing")) {
+      const r = box.getBoundingClientRect();
+      startThaw({ x: r.width * 0.5, y: r.height * 0.4 });
+    }
+    if (input.value) clearIdle();
+    else if (phase === "waiting") scheduleAutoFreeze();
+  }
+
+  const resizeObserver = new ResizeObserver(syncSize);
+  resizeObserver.observe(box);
+  syncSize();
+
+  const listeners = [];
+  const on = (el, type, fn) => { el.addEventListener(type, fn); listeners.push([el, type, fn]); };
+  on($("btnFreeze"), "click", startFreeze);
+  on($("btnThaw"), "click", () =>
+    startThaw({ x: box.clientWidth * 0.5, y: box.clientHeight * 0.5 }));
+  on(sceneSelect, "change", () => {
+    if (phase === "waiting") startFreeze();
+    playScene(sceneSelect.value);
+  });
+  on(btnTheme, "click", () => setTheme(theme === "dark" ? "light" : "dark"));
+  on(box, "pointerenter", () => { hovered = true; });
+  on(box, "pointerleave", () => { hovered = false; });
+  on(box, "pointerdown", (e) => {
     const r = box.getBoundingClientRect();
     startThaw({ x: e.clientX - r.left, y: e.clientY - r.top });
   });
-  requestAnimationFrame(tick);
+  on(input, "input", onTyping);
+  if (motionQuery.addEventListener) motionQuery.addEventListener("change", onMotionChange);
+
+  const bind = (id, key, parse = (el) => el.checked) => {
+    const el = $(id);
+    if (el) on(el, "input", () => setOptions({ [key]: parse(el) }));
+  };
+  bind("optAuto", "autoRefreeze");
+  bind("optFrost", "frostDepth");
+  bind("optEdge", "edgeFade");
+  bind("optHorizon", "horizonDip");
+  bind("optHeadroom", "headroom", (el) => Number(el.value));
+  bind("optRefract", "refraction", (el) => Number(el.value));
+  bind("optChromatic", "chromatic", (el) => Number(el.value));
+  bind("optGrid", "pixelGrid", (el) => Number(el.value));
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    clearIdle();
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    resizeObserver.disconnect();
+    for (const [el, type, fn] of listeners) el.removeEventListener(type, fn);
+    if (motionQuery.removeEventListener) motionQuery.removeEventListener("change", onMotionChange);
+    controller.dispose();
+    refractLayer.style.backdropFilter = "none";
+    refractLayer.style.webkitBackdropFilter = "none";
+  }
+
+  window.FrozenLake = {
+    freeze: startFreeze,
+    thaw: startThaw,
+    playScene,
+    setAutoCycle,
+    setTheme,
+    setOptions,
+    warmup,
+    dispose,
+    get phase() { return phase; },
+    get options() { return { ...options }; },
+  };
+
+  startFreeze();
+  rafId = requestAnimationFrame(tick);
 })();
 </script>
 </body>
